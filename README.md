@@ -1,0 +1,190 @@
+# Predictive Thermal ML
+
+A machine learning project to model **CPU thermal behavior** from HWiNFO sensor logs.
+
+This project solves two problems:
+
+1. **Classification**: Predict whether the CPU will enter **thermal throttling**  
+2. **Regression**: Predict **CPU Package Temperature (°C)** as a continuous value
+
+The focus is on **time-aware modeling** of a noisy, partially observable physical system.
+
+---
+
+## 1. Project Goals
+
+- Learn thermal behavior from multi-sensor telemetry:
+  - Temperatures, power, clocks, voltages
+  - CPU usage and utility
+  - GPU activity
+  - Platform and storage sensors
+  - Workload context
+- Build:
+  - A **binary classifier** for thermal throttling
+  - A **regression model** for CPU temperature
+- Show why **temporal features** are essential for thermal prediction
+
+---
+
+## 2. Data Source
+
+- Logs exported from **HWiNFO**
+- Multiple workloads:
+  - Idle
+  - Light
+  - Heavy
+- Each CSV contains hundreds of sensor columns
+- Data issues handled:
+  - Encoding problems
+  - Malformed rows
+  - Extra columns
+  - Schema mismatches across logs
+
+After cleaning and alignment, all datasets were merged into a single, consistent dataset.
+
+---
+
+## 3. Feature Engineering
+
+### 3.1 Base Features
+
+- Temperatures
+- Power metrics
+- Clocks and effective clocks
+- CPU usage and utility
+- GPU metrics
+- Platform sensors
+- Memory and storage activity
+- Workload level
+
+Leakage and outcome flags (throttling flags, limit reasons, etc.) were removed from inputs.
+
+---
+
+### 3.2 Temporal Features (Key Contribution)
+
+To model thermal dynamics, the following features were added for multiple drivers:
+
+- **Time lags**:  
+  - lag1, lag2, lag3, lag5, lag10, lag20
+- **Rolling averages**:  
+  - roll3, roll5, roll10, roll20, roll50
+- **Trend features**:  
+  - First-order differences (direction of change)
+
+This converts the dataset from a static snapshot into a **time-aware representation** of the thermal system.
+
+---
+
+## 4. Models Used
+
+### 4.1 Classification
+
+- Model: **XGBoost Classifier**
+- Target: `Core Thermal Throttling (avg) [Yes/No]`
+- Notes:
+  - Highly imbalanced dataset (very few throttling events)
+  - Threshold tuning used to trade precision vs recall
+  - Model provides probabilistic early-warning of throttling
+
+---
+
+### 4.2 Regression
+
+- Model: **XGBoost Regressor**
+- Target: `CPU Package [°C]`
+- Uses:
+  - Extended temporal features (lags, rolling windows, trends)
+  - Multiple thermal drivers (CPU, GPU, power, clocks, usage, platform sensors)
+- Hyperparameters (tuned):
+  - max_depth = 6
+  - min_child_weight = 3
+  - learning_rate = 0.03
+  - n_estimators = 1500
+
+---
+
+## 5. Final Results
+
+### 5.1 Classification (Throttling)
+
+- High overall accuracy
+- Meaningful precision and recall for the rare throttling class
+- Stable ROC-AUC after threshold and hyperparameter tuning
+- Suitable as an **early warning classifier** for thermal throttling
+
+---
+
+### 5.2 Regression (Temperature)
+
+Final test performance:
+
+- RMSE ≈ 1.53 °C  
+- MAE ≈ 0.73 °C  
+- R² ≈ 0.355  
+
+Interpretation:
+
+- Average error is **below 1°C**
+- Large errors are controlled
+- About **35% of variance** in temperature is explained by available sensor data
+
+Progression of models:
+
+- Snapshot features only: R² < 0 (model fails)
+- Short temporal features: R² ≈ 0.20
+- Extended temporal features + tuning: R² ≈ 0.355 (best model)
+
+This shows that **temporal memory is essential** for thermal prediction.
+
+---
+
+## 6. Why R² Is Moderate (Not Very High)
+
+The R² value is limited by the **nature of the system and data**, not just by the model.
+
+Main reasons:
+
+1. **Hidden and unobserved factors**
+   - Fan control and firmware policies
+   - Ambient temperature
+   - Chassis heat dissipation
+   - Cooling efficiency and thermal interface quality
+   - Background OS activity
+
+   These factors are not in the dataset, so part of the variance is inherently unexplainable.
+
+2. **High sensor noise and system jitter**
+   - Measurement noise and sampling errors
+   - OS scheduling effects and background tasks
+   - This creates a significant irreducible error floor.
+
+3. **Thermal dynamics are non-linear and delayed**
+   - Variable time constants
+   - Non-smooth fan control behavior
+   - Only approximated by lags, rolling windows, and trends
+
+4. **R² vs absolute error**
+   - The model achieves MAE below 1°C, which is practically very good
+   - R² measures explained variance, not absolute error
+   - In noisy, partially observable physical systems, moderate R² with low MAE is expected
+
+Therefore, **R² ≈ 0.35 is a realistic and honest result** for this problem setting.
+
+---
+
+## 7. Conclusions
+
+- Built:
+  - A **classification model** for thermal throttling detection
+  - A **time-aware regression model** for CPU temperature prediction
+- Key findings:
+  - Static snapshot models fail for thermal prediction
+  - Temporal features dramatically improve performance
+  - Sub-1°C average error is achievable with sensor data
+  - Remaining variance is limited by noise and hidden system factors
+- The project demonstrates that:
+  - CPU thermal behavior is **partially predictable**
+  - But remains a **noisy, partially observable physical system**
+- Regression model: Finalized (Tuned XGBoost with temporal features)  
+- Results: Stable, interpretable, and suitable for reporting
