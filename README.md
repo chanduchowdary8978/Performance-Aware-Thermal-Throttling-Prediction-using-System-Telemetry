@@ -188,3 +188,13 @@ Therefore, **R² ≈ 0.35 is a realistic and honest result** for this problem se
   - But remains a **noisy, partially observable physical system**
 - Regression model: Finalized (Tuned XGBoost with temporal features)  
 - Results: Stable, interpretable, and suitable for reporting
+
+---
+
+## Evidence boundaries and evaluation caveats
+
+The documented regression metrics (MAE ≈ 0.73 °C, RMSE ≈ 1.53 °C, R² ≈ 0.355) apply to the recorded temperature-regression test split and feature pipeline. They do not establish that every thermal event or every machine is predictable to sub-1 °C accuracy. R² describes explained variance; MAE describes average absolute error. Both are needed to interpret this noisy, partially observed system.
+
+The current README does not publish the numerical classification metrics, confusion matrix, positive-class prevalence, or the selected operating threshold for throttling detection. Therefore, claims such as high accuracy, stable ROC-AUC, or meaningful rare-class recall should not be treated as independently verifiable from this document. Publish those values together with the test split and threshold before making a quantitative classifier-performance claim.
+
+Because telemetry is sequential, use a time-ordered or workload/session-separated evaluation where possible. A random row split can place highly correlated neighboring samples in both train and test sets and overstate generalization. Any lagged or rolling feature must be computed using past observations only; never allow future samples or target-derived throttling flags into the predictors. The model is a research prototype, not a safety controller.
