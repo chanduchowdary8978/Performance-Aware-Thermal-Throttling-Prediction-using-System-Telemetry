@@ -108,10 +108,7 @@ This converts the dataset from a static snapshot into a **time-aware representat
 
 ### 5.1 Classification (Throttling)
 
-- High overall accuracy
-- Meaningful precision and recall for the rare throttling class
-- Stable ROC-AUC after threshold and hyperparameter tuning
-- Suitable as an **early warning classifier** for thermal throttling
+The repository implements an XGBoost classifier for the throttling target and describes threshold tuning for the imbalanced positive class. However, this README does not currently publish the numerical test-set metrics, confusion matrix, positive-class prevalence, or selected threshold. Therefore, classifier performance cannot be independently assessed from this document, and no quantitative accuracy, ROC-AUC, or rare-class recall claim is made here. Publish those results with the evaluation split and threshold before describing the classifier as a validated early-warning system.
 
 ---
 
