@@ -195,3 +195,34 @@ The documented regression metrics (MAE ≈ 0.73 °C, RMSE ≈ 1.53 °C, R² ≈ 
 The current README does not publish the numerical classification metrics, confusion matrix, positive-class prevalence, or the selected operating threshold for throttling detection. Therefore, claims such as high accuracy, stable ROC-AUC, or meaningful rare-class recall should not be treated as independently verifiable from this document. Publish those values together with the test split and threshold before making a quantitative classifier-performance claim.
 
 Because telemetry is sequential, use a time-ordered or workload/session-separated evaluation where possible. A random row split can place highly correlated neighboring samples in both train and test sets and overstate generalization. Any lagged or rolling feature must be computed using past observations only; never allow future samples or target-derived throttling flags into the predictors. The model is a research prototype, not a safety controller.
+
+---
+
+## Visual workflow
+
+```mermaid
+flowchart TD
+    A(["HWiNFO sensor logs"]) --> B["Parse and align CSV schemas"]
+    B --> C["Clean malformed rows / encoding"]
+    C --> D["Remove target-derived leakage flags"]
+    D --> E["Build temporal features<br/>Lags · rolling means · trends"]
+    E --> F{"Prediction task"}
+    F -->|Classification| G["XGBoost classifier<br/>Thermal throttling"]
+    F -->|Regression| H["XGBoost regressor<br/>CPU package temperature"]
+    G --> I["Threshold and class-sensitive evaluation"]
+    H --> J["MAE · RMSE · R² on test period"]
+    I --> K(["Interpret early-warning performance"])
+    J --> L(["Interpret temperature forecast error"])
+    classDef data fill:#e8f1ff,stroke:#356ac3,color:#142b4d
+    classDef prep fill:#f1eaff,stroke:#7952b3,color:#30204b
+    classDef decision fill:#fff2d9,stroke:#b7791f,color:#4a3210
+    classDef model fill:#dff3f2,stroke:#278b86,color:#153d3a
+    classDef output fill:#e6f5ed,stroke:#27835a,color:#153d2b
+    class A data
+    class B,C,D,E prep
+    class F decision
+    class G,H model
+    class I,J,K,L output
+```
+
+Temporal validation should separate time periods or workload sessions. The README publishes regression metrics but does not yet publish numeric throttling-classification metrics.
